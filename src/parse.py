@@ -17,10 +17,12 @@ def read_logfile(log: Path) -> list[SolvingStep]:
     """
 
     pattern = re.compile(r"c\s+(\d+\.\d+)\s+(\d+\.\d+)\s*%\s+(\w+)")
+    tick_pattern = re.compile(r"c\s+(\d+\.\d+e[+-]\d+)\s+(\d+\.\d+)\s*%\s+\S+\s+(\d+\.\d+)\s+(\d+\.\d+)\s*%\s+(\w+)")
     res: list[SolvingStep] = []
 
     right_block: bool = False
     is_valid_benchmark: bool = False
+    has_ticks: bool = False
 
 
     with log.open("r", encoding="utf-8", errors="replace") as file:
@@ -38,8 +40,27 @@ def read_logfile(log: Path) -> list[SolvingStep]:
                 continue
 
             if right_block:
-                match = pattern.search(line)
+                if "and ticks" in line:
+                    has_ticks = True
+                    continue
 
+                if has_ticks:
+
+                    match = tick_pattern.search(line)
+
+                    if match:
+                        res.append(
+                            SolvingStep(
+                                name=str(match.group(5)),
+                                time=float(match.group(3)),
+                                percentage=float(match.group(4)),
+                                ticks=float(match.group(1)),
+                                ticks_percentage=float(match.group(2))
+                            )
+                        )
+                    continue
+
+                match = pattern.search(line)
                 if match:
 
                     time = float(match.group(1))
@@ -55,8 +76,6 @@ def read_logfile(log: Path) -> list[SolvingStep]:
 
         if res == []:
             raise LogFileError(f"no solvingsteps available {log.stem}")
-
-
     return res
 
 
@@ -107,7 +126,7 @@ def detect_solver(log: Path, seen: Iterable[str]) -> Optional[str]:
     """
     detects the wich solver a given benchmark was created with
     """
-
+    
     found = banner_solver(log)
     if found is None:
         return None

@@ -8,8 +8,8 @@ node: TypeAlias = ProfilingNode | AggregationNode
 
 def node_share(node: node, metric: str = "time") -> float:
     if metric == "ticks":
-        if node.ticks_percentage is not None: # type: ignore
-            return node.ticks_precentage # type: ignore
+        if node.ticks_percentage is not None:
+            return node.ticks_percentage
         else:
             return 0.0
     return node.percentage
@@ -21,11 +21,11 @@ def label_node(node: node, min: float = 0, max: float = 0, metric: str = "time")
     """
     if isinstance(node, ProfilingNode):
         if metric == "ticks":
-            ticks: str = f"{node.ticks:1.e}" if node.ticks is not None else "n/a"
+            ticks: str = f"{node.ticks:.1e}" if node.ticks is not None else "n/a"
             return f"{node.name}\n{ticks} ticks \n{node_share(node, metric):.2f}%"
         return f"{node.name}\n{node.time:.2f}s \n{node.percentage:.2f}%"
     if isinstance(node, AggregationNode):
-        return f"{node.name}\n{node_share(node, metric):.2f}%\n ({min}, {max}) \n{(node.present_count)} / {node.total_count}" 
+        return f"{node.name}\n{node_share(node, metric):.2f}%\n ({min}; {max}) \n{(node.present_count)} / {node.total_count}" 
     return ""
 
 

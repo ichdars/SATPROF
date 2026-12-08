@@ -125,7 +125,7 @@ def build_matrix(suite: BenchmarkSuite) -> ProfileMatrix:
                 ticks[name].append(step.ticks if step else 0.0)
                 ticks_percentage[name].append(step.ticks_percentage if step else 0.0)
 
-    return ProfileMatrix(node_order, [benchmark.name for benchmark in suite.benchmarks], percent, time, is_present, is_present, ticks_percentage) # type: ignore
+    return ProfileMatrix(node_order, [benchmark.name for benchmark in suite.benchmarks], percent, time, is_present, ticks, ticks_percentage)
 
 
 def matrix_to_tree(matrix: ProfileMatrix, config: dict) -> AggregationNode:
@@ -137,12 +137,24 @@ def matrix_to_tree(matrix: ProfileMatrix, config: dict) -> AggregationNode:
     def build(config_node: dict):
         name: str = config_node["name"]
 
+        median_ticks: float | None = None
+        median_ticks_percentage: float | None = None
+        ticks_spread: float | None = None
         time_column: list[float] = matrix.filter_absents(name, "time")
         percentage_column: list[float] = matrix.filter_absents(name, "percent")
         median_time: float = statistics.median(time_column) if time_column else 0.0
         median_percentage: float = statistics.median(percentage_column) if percentage_column else 0.0
         spreading: float = calc_spreading(percentage_column)
         children: list[Optional[AggregationNode]] = [build(child) for child in config_node.get("children", [])]
+
+
+        if matrix.ticks:
+            ticks_col = matrix.filter_absents(name, "ticks")
+            ticks_percentage_col = matrix.filter_absents(name, "ticks_percent")
+            median_ticks = statistics.median(ticks_col) if ticks_col else 0.0
+            median_ticks_percentage = statistics.median(ticks_percentage_col) if ticks_percentage_col else 0.0
+            ticks_spread = calc_spreading(ticks_percentage_col)
+        
 
         return AggregationNode(
             name=name,
@@ -153,6 +165,9 @@ def matrix_to_tree(matrix: ProfileMatrix, config: dict) -> AggregationNode:
             color=config_node.get("color", "blue"),
             time=median_time, 
             percentage=median_percentage,
-            children=children if children is not None else [],
+            children=children if children is not None else [], # type: ignore
+            ticks=median_ticks,
+            ticks_percentage=median_ticks_percentage,
+            ticks_spread=ticks_spread
             )
     return build(config)

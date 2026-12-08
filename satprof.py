@@ -96,16 +96,16 @@ def main(parser: ArgumentParser):
                 matrix,
                 title=f"{args.aggregate.stem} — {solver}, {len(suite.benchmarks)} benchmarks" + (", ticks" if use_ticks else ""), 
                 metric=matrix_metric)
-            dist_path = save_dir / f"{args.aggregate.stem}_dist_{suffix}.png"
+            dist_path = save_dir / f"{args.aggregate.stem}_dist{suffix}.png"
             figure.savefig(dist_path, dpi=150)  # type: ignore
             plt.close(figure)
 
         outliers = filter_outliers(matrix, metric=matrix_metric)
 
         draw_tree(dot, aggreagtion_tree, outliers, root=aggreagtion_tree, metric=args.metric)
-        write_outliers(outliers, save_dir / f"{args.aggregate.stem}_outliers.txt", metric=matrix_metric)
+        write_outliers(outliers, save_dir / f"{args.aggregate.stem}_outliers{suffix}.txt", metric=matrix_metric)
 
-        rendered = dot.render(f"{args.aggregate.stem}_{solver}_tree_{suffix}", save_dir, format="png", cleanup=True)
+        rendered = dot.render(f"{args.aggregate.stem}_{solver}_tree{suffix}", save_dir, format="png", cleanup=True)
 
         print(f"Saved to {rendered}")
 

@@ -70,7 +70,7 @@ class ProfileMatrix:
     ticks_percentage: dict[str, list[float]] = field(default_factory=dict)
 
 
-    def column(self, name: str, metric: str = "precent") -> list[float]:
+    def column(self, name: str, metric: str = "percent") -> list[float]:
 
         if metric == "ticks":
             return self.ticks[name]

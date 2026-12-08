@@ -13,15 +13,15 @@ def config_to_profiling(config_node: dict, steps: dict[str, SolvingStep], metric
     children: list[ProfilingNode] = []
     ellapsed_time: float = 0.0
     percentage: float = 0.0
-    ticks = 0.0
-    ticks_percentage = 0.0
+    ticks: float | None = None
+    ticks_percentage: float | None = None
 
 
 
     if name in steps:
         ellapsed_time = steps[name].time
         percentage = steps[name].percentage
-        ticks = steps[name].percentage
+        ticks = steps[name].ticks
         ticks_percentage = steps[name].ticks_percentage
 
     for child in config_node.get("children", []):

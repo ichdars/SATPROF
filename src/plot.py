@@ -8,7 +8,7 @@ from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
 
 
-def plot_distributions(matrix: ProfileMatrix, jitter=0.075, seed=0, title=None):
+def plot_distributions(matrix: ProfileMatrix, jitter=0.075, seed=0, title=None, metric: str = "percent"):
     """
     this function reads the profilematrix and transforms it into a distribution plot based on total runtime
     """
@@ -16,7 +16,7 @@ def plot_distributions(matrix: ProfileMatrix, jitter=0.075, seed=0, title=None):
     names: list[str] = []
     data: list[list[float]] = []
     for node in matrix.node_order[1: ]:
-        col: list[float] = matrix.filter_absents(node)
+        col: list[float] = matrix.filter_absents(node, metric=metric)
         if not col:
             continue
         names.append(node)
@@ -69,8 +69,13 @@ def plot_distributions(matrix: ProfileMatrix, jitter=0.075, seed=0, title=None):
     for position, column in zip(pos, data):
         axes.text(position, 1.01, f"n={len(column)}", transform=trans, ha="center", va="bottom", fontsize=7, color="#7A7268")
 
-    axes.set_ylabel("share of total runtime")
-    axes.set_title(title or "Runtime share per profiling step", loc="left", pad=24)
+    if metric == "ticks_percentage":
+        axes.set_ylabel("share of total ticks")
+        axes.set_title(title or "Tick share per profiling step", loc="left", pad=24)
+
+    else:
+        axes.set_ylabel("share of total runtime")
+        axes.set_title(title or "Runtime share per profiling step", loc="left", pad=24)
 
     axes.legend(handles=[
         Patch(facecolor="#EDE7DC", edgecolor="#7A7268", label="IQR, whiskers 5-95%"),

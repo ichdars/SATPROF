@@ -19,6 +19,7 @@ def build_parser() -> ArgumentParser:
     parser.add_argument("--solver", type=str, help="folder this benchmark is creatd by")
     parser.add_argument("-o", "--output", type=Path, default=Path("output"), help="Basisverzeichnis für Ausgabedateien (Standard: output/)")
     parser.add_argument("--dist", "-d", action="store_true", help="distribution plot for a benhmarksuite")
+    parser.add_argument("--metric", choices=["time", "ticks"], default="time")
 
     return parser
 
@@ -33,7 +34,14 @@ def main(parser: ArgumentParser):
     if args.dist and not args.aggregate:
         parser.error("--dist requires --aggregate")
 
+
     configs = load_configs(Path(__file__).parent / "configs")
+
+    if args.solver and (
+    args.solver not in configs
+    or "solver" not in configs[args.solver]):
+        config, solver = pick_config(configs, args.solver, args.file or args.aggregate, args.solver)
+    
     config, solver = pick_config(configs, args.solver, args.file or args.aggregate)
 
     first_log = pick_first_log(args.file or args.aggregate)
@@ -46,6 +54,11 @@ def main(parser: ArgumentParser):
     dot = Digraph()
     dot.attr(rankdir="TB")
 
+
+    use_ticks: bool = args.metric == "ticks"
+    suffix: str = "_ticks" if use_ticks else ""
+    matrix_metric: str = "ticks_percent" if use_ticks else "percent"
+
     save: str = ""
 
     if args.file:
@@ -54,7 +67,7 @@ def main(parser: ArgumentParser):
 
         file_tree = compare_log_to_config(steps, config)
 
-        draw_tree(dot, file_tree, root=file_tree)
+        draw_tree(dot, file_tree, root=file_tree, metric=args.metric)
 
         save_dir = base_output / "benchmarks"
 
@@ -63,12 +76,14 @@ def main(parser: ArgumentParser):
 
         save_dir.mkdir(parents=True, exist_ok=True)
 
-        save = f"{args.file.stem}_{solver}_tree"
+        save = f"{args.file.stem}_{solver}_tree{suffix}"
         rendered = dot.render(save, save_dir, format="png", cleanup=True)
         print(f"Saved to {rendered}")
 
     if args.aggregate:
         suite: BenchmarkSuite = BenchmarkSuite(parse_path(args.aggregate, config), config)
+
+        
         matrix = build_matrix(suite)
 
         aggreagtion_tree: AggregationNode = matrix_to_tree(matrix, config)
@@ -79,18 +94,18 @@ def main(parser: ArgumentParser):
         if args.dist:
             figure = figure = plot_distributions(
                 matrix,
-                title=f"{args.aggregate.stem} — {solver}, {len(suite.benchmarks)} benchmarks",
-                )
-            dist_path = save_dir / f"{args.aggregate.stem}_dist.png"
+                title=f"{args.aggregate.stem} — {solver}, {len(suite.benchmarks)} benchmarks" + (", ticks" if use_ticks else ""), 
+                metric=matrix_metric)
+            dist_path = save_dir / f"{args.aggregate.stem}_dist_{suffix}.png"
             figure.savefig(dist_path, dpi=150)  # type: ignore
             plt.close(figure)
 
-        outliers = filter_outliers(matrix)
+        outliers = filter_outliers(matrix, metric=matrix_metric)
 
-        draw_tree(dot, aggreagtion_tree, outliers, root=aggreagtion_tree)
-        write_outliers(outliers, save_dir / f"{args.aggregate.stem}_outliers.txt")
+        draw_tree(dot, aggreagtion_tree, outliers, root=aggreagtion_tree, metric=args.metric)
+        write_outliers(outliers, save_dir / f"{args.aggregate.stem}_outliers.txt", metric=matrix_metric)
 
-        rendered = dot.render(f"{args.aggregate.stem}_{solver}_tree", save_dir, format="png", cleanup=True)
+        rendered = dot.render(f"{args.aggregate.stem}_{solver}_tree_{suffix}", save_dir, format="png", cleanup=True)
 
         print(f"Saved to {rendered}")
 

@@ -1,9 +1,13 @@
-from typing import Optional
+from typing import Iterable, Optional
 from pathlib import Path
 from math import inf
 
-from .models import BenchmarkSuite, ProfileMatrix, Outlier, AggregationNode
+from .models import BenchmarkSuite, ProfileMatrix, Outlier, AggregationNode, SolvingStep
 import statistics
+
+
+def has_ticks(steps: Iterable[SolvingStep]) -> bool:
+    return all(step.ticks is not None for step in steps)
 
 
 def dfs_node_name(config: dict) -> list[str]:
@@ -42,7 +46,7 @@ def calc_spreading(column: list[float]) -> float:
     return quantile_3 - quantile_1
 
 
-def filter_outliers(matrix: ProfileMatrix) -> dict[str, Outlier]:
+def filter_outliers(matrix: ProfileMatrix, metric: str = "percent") -> dict[str, Outlier]:
 
     """
     gives back the minimum and maximum benchmark for percentual runtime
@@ -56,7 +60,7 @@ def filter_outliers(matrix: ProfileMatrix) -> dict[str, Outlier]:
         min_run, max_run = "", ""
         found: bool = False
 
-        for val, present, benchmark in zip(matrix.percent[node],
+        for val, present, benchmark in zip(matrix.column(node, metric),
                                             matrix.present[node],
                                             matrix.benchmarks
                                             ):
@@ -80,7 +84,7 @@ def filter_outliers(matrix: ProfileMatrix) -> dict[str, Outlier]:
     return res
 
 
-def write_outliers(outliers: dict[str, Outlier], path: Path = Path("outliers.txt")) -> None:
+def write_outliers(outliers: dict[str, Outlier], path: Path = Path("outliers.txt"), metric: str = "time") -> None:
 
     """
     writes outliers into a text file
@@ -103,14 +107,25 @@ def build_matrix(suite: BenchmarkSuite) -> ProfileMatrix:
 
     node_order: list[str] = dfs_node_name(suite.config)
     percent, time, is_present = {}, {}, {}
+    ticks, ticks_percentage = {}, {}
+    with_ticks: bool = all(has_ticks(benchmark.steps.values()) for benchmark in suite.benchmarks)
     for name in node_order:
         percent[name], time[name], is_present[name] = [], [], []
+
+        if with_ticks:
+            ticks[name], ticks_percentage[name] = [], []
+
         for benchmark in suite.benchmarks:
             step = benchmark.steps.get(name)
             percent[name].append(step.percentage if step else 0.0)
             time[name].append(step.time if step else 0.0)
             is_present[name].append(step is not None)
-    return ProfileMatrix(node_order, [benchmark.name for benchmark in suite.benchmarks], percent, time, is_present)
+
+            if with_ticks:
+                ticks[name].append(step.ticks if step else 0.0)
+                ticks_percentage[name].append(step.ticks_percentage if step else 0.0)
+
+    return ProfileMatrix(node_order, [benchmark.name for benchmark in suite.benchmarks], percent, time, is_present, is_present, ticks_percentage) # type: ignore
 
 
 def matrix_to_tree(matrix: ProfileMatrix, config: dict) -> AggregationNode:
@@ -138,6 +153,6 @@ def matrix_to_tree(matrix: ProfileMatrix, config: dict) -> AggregationNode:
             color=config_node.get("color", "blue"),
             time=median_time, 
             percentage=median_percentage,
-            children=children,
+            children=children if children is not None else [],
             )
     return build(config)

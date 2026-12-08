@@ -24,7 +24,7 @@ class AggregationNode:
     percentage: float = 0.0
     children: list["AggregationNode"] = field(default_factory=list)
     ticks: float | None = None
-    ticks_precentage: float | None = None
+    ticks_percentage: float | None = None
     ticks_spread: float | None = None
 
 

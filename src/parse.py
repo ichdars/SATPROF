@@ -149,7 +149,7 @@ def pick_first_log(folder: Path) -> Optional[Path]:
     return log
 
 
-def pick_config(configs: dict[str, dict], solver: Optional[str], src: Path) -> tuple[dict, str]:
+def pick_config(configs: dict[str, dict], solver: Optional[str], src: Path, solver_flag: Optional[str] = None) -> tuple[dict, str]:
 
     """
     picks the right config file based on the detected solver
@@ -158,7 +158,7 @@ def pick_config(configs: dict[str, dict], solver: Optional[str], src: Path) -> t
     known: list[str] = sorted(configs.keys())
 
     if solver:
-        if solver not in configs: 
+        if solver not in configs:
             raise SatProfError(f"no valid config for solver {solver}, know: {', '.join(known)}")
 
         return configs[solver], solver
